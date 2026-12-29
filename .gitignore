@@ -1,0 +1,8 @@
+.DS_Store
+*.app/
+/dist/
+/work/*
+!/work/qa.js
+!/work/joins.swift
+/*.png
+!/The-Crown.png

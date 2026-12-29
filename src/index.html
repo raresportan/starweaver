@@ -45,6 +45,70 @@ p{line-height:1.6;color:#deddf6}
 [hidden]{display:none!important}
 @media(max-aspect-ratio:6/5){#brand{font-size:0}#brand svg{width:38px;height:38px}nav{gap:2px}nav button{width:2.15em;height:2.15em}body{font-size:1.93vw}}
 </style>
+<style>
+#game-loading{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#343361,#10102e 58%,#07091c);color:#fff3db;text-align:center;--accent:#ffdf9a}
+#game-loading svg{width:clamp(90px,16vmin,156px);height:auto;color:var(--accent);filter:drop-shadow(0 0 12px #f7bd4c88);animation:turn 10s linear infinite}
+#game-loading strong{font:normal clamp(26px,5.7vmin,62px)/1.1 Georgia,serif}
+#game-loading .meter{width:min(54vw,266px);height:4px;background:currentColor;border-radius:4px;overflow:hidden;margin-top:12px}
+#game-loading .meter div{height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform .18s ease-out}
+#game-loading [role=status]{font:600 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.14em}
+#game-loading button{font:600 15px system-ui;color:inherit;padding:10px 24px;border:1px solid currentColor}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes flutter{50%{transform:translateY(-6px) scaleX(.78)}}
+@keyframes soar{50%{transform:translateY(-9px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){#game-loading svg{animation:none}#game-loading .meter div{transition:none}}
+</style>
+<div id="game-loading" data-images="sky.png">
+<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="40" stroke-dasharray="1 6"/><path d="M22 22L98 98M22 98L98 22"/></g><path fill="currentColor" d="M60 1L68 52 119 60 68 68 60 119 52 68 1 60 52 52Z"/><circle cx="60" cy="60" r="7" fill="#fffdf3"/></svg>
+<strong>Starweaver</strong>
+<div class="meter" aria-hidden="true"><div></div></div>
+<div role="status">Charting the night sky</div>
+<button hidden onclick="location.reload()">Try again</button>
+</div>
+<script>
+(()=>{
+ const screen=document.getElementById('game-loading')
+ const start=performance.now()
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let failed=false,loaded=0
+ const images=screen.dataset.images.split(' ')
+ const total=images.length+3+1
+ function tick(){screen.querySelector('.meter div').style.transform='scaleX('+(++loaded/total)+')'}
+ function fail(){
+  failed=true
+  screen.querySelector('[role=status]').textContent='The game couldn’t load.'
+  screen.querySelector('button').hidden=false
+ }
+ function watch(event){
+  if(event.target instanceof HTMLScriptElement){
+   if(event.type==='load')tick()
+   else fail()
+  }else if(event instanceof ErrorEvent||event.target instanceof HTMLLinkElement&&event.target.rel==='stylesheet'&&event.type==='error')fail()
+ }
+ function block(event){if(!screen.contains(event.target))event.stopImmediatePropagation()}
+ window.addEventListener('keydown',block,true)
+ window.addEventListener('load',watch,true)
+ window.addEventListener('error',watch,true)
+ const ready=new Promise(resolve=>window.addEventListener('load',resolve,{once:true}))
+ const artwork=images.map(src=>{
+  const image=new Image()
+  image.src=src
+  return image.decode().then(tick)
+ })
+ Promise.all([ready,...artwork]).then(async()=>{
+  await document.fonts.ready
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  tick()
+  if(!reduced)await new Promise(resolve=>setTimeout(resolve,Math.max(180,850-(performance.now()-start))))
+  window.removeEventListener('load',watch,true)
+  window.removeEventListener('error',watch,true)
+  if(failed)return
+  if(!reduced)await screen.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).finished
+  screen.remove()
+  window.removeEventListener('keydown',block,true)
+ }).catch(fail)
+})()
+</script>
 <canvas></canvas>
 <div id="brand"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M20 0L24 16 40 20 24 24 20 40 16 24 0 20 16 16Z" fill="#ffdb92"/><path d="M7 7L33 33M7 33L33 7"/></svg>Starweaver</div>
 <header><small id="level"></small><h1></h1></header>
